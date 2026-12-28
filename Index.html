@@ -70,7 +70,16 @@ input{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(255,255,2
   </div>
 </div>
 
+<div class="screen" id="album">
+  <div class="glass">
+    <h1>Full album</h1>
+    <p>Password correct. The photos will appear here in the next step.</p>
+    <div class="grid"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+  </div>
+</div>
+
 <script>
+var SCRIPT_URL='https://script.google.com/macros/s/AKfycbx2rz2n649BuyNYiXJD3qSJNX8u2_M66GKwEFWCzJrgjPNDIemVlC7AvMTA5G-zIP2uIA/exec';
 let wakeLock=null, stream=null;
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
 async function startSelfie(){
@@ -81,8 +90,7 @@ async function capture(){
   if(stream){stream.getTracks().forEach(t=>t.stop())}
   show('working');
   try{wakeLock=await navigator.wakeLock.request('screen')}catch(e){}
-  // NEXT STEP: here the face model loads and matches the selfie with the index file from Google Drive.
-  // For now this is a demo of the progress screen.
+  // NEXT STEP: the face model loads here and matches the selfie with the index file from Google Drive.
   let n=0;const total=20;
   const t=setInterval(()=>{
     n++;
@@ -97,10 +105,16 @@ function showResults(k){
   for(let i=0;i<6;i++){g.appendChild(document.createElement('div'))}
   show('results');
 }
-function checkPassword(){
-  // NEXT STEP: the password is checked by Google Apps Script, not here.
+async function checkPassword(){
   const v=document.getElementById('pw').value;
-  document.getElementById('pwmsg').textContent=v?'Checking...':'Please type the password';
+  const msg=document.getElementById('pwmsg');
+  if(!v){msg.textContent='Please type the password';return}
+  msg.textContent='Checking...';
+  try{
+    const r=await fetch(SCRIPT_URL+'?action=checkPassword&password='+encodeURIComponent(v));
+    const d=await r.json();
+    if(d.ok){show('album')}else{msg.textContent='Wrong password, try again'}
+  }catch(e){msg.textContent='Could not check, please try again'}
 }
 </script>
 </body>
