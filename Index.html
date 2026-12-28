@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FaceFrame</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{min-height:100vh;color:#fff;background:linear-gradient(135deg,#2b1b4a,#5b3b8c 50%,#c9a45c);background-attachment:fixed}
+.screen{display:none;min-height:100vh;padding:24px;align-items:center;justify-content:center;flex-direction:column;gap:18px;text-align:center}
+.screen.active{display:flex}
+.glass{width:100%;max-width:380px;padding:28px 22px;border-radius:28px;background:rgba(255,255,255,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.35);box-shadow:0 14px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.4)}
+h1{font-size:28px;margin-bottom:6px}
+p{opacity:.85;font-size:15px}
+button{border:0;border-radius:999px;padding:16px 22px;font-size:17px;font-weight:600;color:#fff;cursor:pointer;width:100%;margin-top:14px;background:linear-gradient(180deg,#b48cff,#7a4dd8);box-shadow:0 8px 0 #4a2a94,0 14px 24px rgba(0,0,0,.35)}
+button:active{transform:translateY(5px);box-shadow:0 3px 0 #4a2a94}
+button.dark{background:linear-gradient(180deg,#3a3a44,#1d1d24);box-shadow:0 6px 0 #0b0b0f,0 12px 20px rgba(0,0,0,.4);font-size:15px;padding:12px 18px}
+input{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.25);color:#fff;font-size:16px;margin-top:14px}
+.bar{height:14px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:16px}
+.bar div{height:100%;width:0;background:linear-gradient(90deg,#ffd98a,#b48cff);transition:width .3s}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.grid div{aspect-ratio:1;border-radius:12px;background:rgba(255,255,255,.2)}
+.warn{margin-top:14px;font-size:14px;color:#ffe8a8}
+</style>
+</head>
+<body>
+
+<div class="screen active" id="home">
+  <div class="glass">
+    <h1>Sharma Wedding</h1>
+    <p>Find all your photos with one selfie</p>
+    <button onclick="startSelfie()">Take Selfie, Find My Photos</button>
+    <button class="dark" onclick="show('pass')">🔒 View all photos</button>
+  </div>
+</div>
+
+<div class="screen" id="camera">
+  <div class="glass">
+    <h1>Look straight at the camera</h1>
+    <video id="video" autoplay playsinline muted style="width:100%;border-radius:20px;margin-top:14px"></video>
+    <button onclick="capture()">Capture</button>
+  </div>
+</div>
+
+<div class="screen" id="working">
+  <div class="glass">
+    <h1>Finding your photos</h1>
+    <div class="bar"><div id="fill"></div></div>
+    <p id="count" style="margin-top:12px">0 of 20 done</p>
+    <p class="warn">Please do not close this page. Your screen will stay on.</p>
+  </div>
+</div>
+
+<div class="screen" id="results">
+  <div class="glass">
+    <h1>Your photos</h1>
+    <p id="found">14 photos found</p>
+    <div class="grid" id="grid"></div>
+    <button>Download All</button>
+    <button class="dark" onclick="show('pass')">🔒 View all photos</button>
+  </div>
+</div>
+
+<div class="screen" id="pass">
+  <div class="glass">
+    <h1>Enter password</h1>
+    <input type="password" id="pw" placeholder="Password">
+    <button onclick="checkPassword()">Open Album</button>
+    <p class="warn" id="pwmsg">Ask the family for the password</p>
+  </div>
+</div>
+
+<script>
+let wakeLock=null, stream=null;
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+async function startSelfie(){
+  show('camera');
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});document.getElementById('video').srcObject=stream}catch(e){alert('Please allow camera access')}
+}
+async function capture(){
+  if(stream){stream.getTracks().forEach(t=>t.stop())}
+  show('working');
+  try{wakeLock=await navigator.wakeLock.request('screen')}catch(e){}
+  // NEXT STEP: here the face model loads and matches the selfie with the index file from Google Drive.
+  // For now this is a demo of the progress screen.
+  let n=0;const total=20;
+  const t=setInterval(()=>{
+    n++;
+    document.getElementById('fill').style.width=(n/total*100)+'%';
+    document.getElementById('count').textContent=n+' of '+total+' done';
+    if(n>=total){clearInterval(t);if(wakeLock)wakeLock.release();showResults(14)}
+  },200);
+}
+function showResults(k){
+  document.getElementById('found').textContent=k+' photos found';
+  const g=document.getElementById('grid');g.innerHTML='';
+  for(let i=0;i<6;i++){g.appendChild(document.createElement('div'))}
+  show('results');
+}
+function checkPassword(){
+  // NEXT STEP: the password is checked by Google Apps Script, not here.
+  const v=document.getElementById('pw').value;
+  document.getElementById('pwmsg').textContent=v?'Checking...':'Please type the password';
+}
+</script>
+</body>
+</html>
