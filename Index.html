@@ -16,6 +16,9 @@ button{border:0;border-radius:999px;padding:16px 22px;font-size:17px;font-weight
 button:active{transform:translateY(5px);box-shadow:0 3px 0 #4a2a94}
 button.dark{background:linear-gradient(180deg,#3a3a44,#1d1d24);box-shadow:0 6px 0 #0b0b0f,0 12px 20px rgba(0,0,0,.4);font-size:15px;padding:12px 18px}
 input{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.25);color:#fff;font-size:16px;margin-top:14px}
+.pwwrap{position:relative;margin-top:14px}
+.pwwrap input{margin-top:0;padding-right:52px}
+.eye{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;cursor:pointer;opacity:.9;background-repeat:no-repeat;background-position:center;background-size:contain}
 .bar{height:14px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:16px}
 .bar div{height:100%;width:0;background:linear-gradient(90deg,#ffd98a,#b48cff);transition:width .3s}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
@@ -64,8 +67,10 @@ input{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(255,255,2
 <div class="screen" id="pass">
   <div class="glass">
     <h1>Enter password</h1>
-    <input type="password" id="pw" placeholder="Password" autocapitalize="none" autocorrect="off" spellcheck="false">
-    <button class="dark" id="eye" onclick="togglePw()">Show password</button>
+    <div class="pwwrap">
+      <input type="password" id="pw" placeholder="Password" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <span class="eye" id="eye" onclick="togglePw()"></span>
+    </div>
     <button onclick="checkPassword()">Open Album</button>
     <p class="warn" id="pwmsg">Ask the family for the password</p>
   </div>
@@ -106,10 +111,13 @@ function showResults(k){
   for(let i=0;i<6;i++){g.appendChild(document.createElement('div'))}
   show('results');
 }
+var EYE_OFF="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cline x1='3' y1='3' x2='21' y2='21' stroke='%2360a5ff' stroke-width='2.5'/%3E%3C/svg%3E\")";
+var EYE_ON="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E\")";
+document.getElementById('eye').style.backgroundImage=EYE_OFF;
 function togglePw(){
   const i=document.getElementById('pw');
   const b=document.getElementById('eye');
-  if(i.type==='password'){i.type='text';b.textContent='Hide password'}else{i.type='password';b.textContent='Show password'}
+  if(i.type==='password'){i.type='text';b.style.backgroundImage=EYE_ON}else{i.type='password';b.style.backgroundImage=EYE_OFF}
 }
 async function checkPassword(){
   const v=document.getElementById('pw').value.trim();
