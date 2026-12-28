@@ -64,7 +64,8 @@ input{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(255,255,2
 <div class="screen" id="pass">
   <div class="glass">
     <h1>Enter password</h1>
-    <input type="password" id="pw" placeholder="Password">
+    <input type="password" id="pw" placeholder="Password" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <button class="dark" id="eye" onclick="togglePw()">Show password</button>
     <button onclick="checkPassword()">Open Album</button>
     <p class="warn" id="pwmsg">Ask the family for the password</p>
   </div>
@@ -105,8 +106,13 @@ function showResults(k){
   for(let i=0;i<6;i++){g.appendChild(document.createElement('div'))}
   show('results');
 }
+function togglePw(){
+  const i=document.getElementById('pw');
+  const b=document.getElementById('eye');
+  if(i.type==='password'){i.type='text';b.textContent='Hide password'}else{i.type='password';b.textContent='Show password'}
+}
 async function checkPassword(){
-  const v=document.getElementById('pw').value;
+  const v=document.getElementById('pw').value.trim();
   const msg=document.getElementById('pwmsg');
   if(!v){msg.textContent='Please type the password';return}
   msg.textContent='Checking...';
