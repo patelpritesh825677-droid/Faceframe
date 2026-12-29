@@ -9,7 +9,7 @@
 body{min-height:100vh;color:#fff;background:linear-gradient(135deg,#2b1b4a,#5b3b8c 50%,#c9a45c);background-attachment:fixed}
 .screen{display:none;min-height:100vh;padding:24px;align-items:center;justify-content:center;flex-direction:column;gap:18px;text-align:center}
 .screen.active{display:flex}
-.glass{width:100%;max-width:380px;padding:28px 22px;border-radius:28px;background:rgba(255,255,255,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.35);box-shadow:0 14px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.4)}
+.glass{width:100%;max-width:420px;padding:28px 22px;border-radius:28px;background:rgba(255,255,255,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.35);box-shadow:0 14px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.4)}
 h1{font-size:28px;margin-bottom:6px}
 p{opacity:.85;font-size:15px}
 button{border:0;border-radius:999px;padding:16px 22px;font-size:17px;font-weight:600;color:#fff;cursor:pointer;width:100%;margin-top:14px;background:linear-gradient(180deg,#b48cff,#7a4dd8);box-shadow:0 8px 0 #4a2a94,0 14px 24px rgba(0,0,0,.35)}
@@ -22,7 +22,7 @@ input{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(255,255,2
 .bar{height:14px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:16px}
 .bar div{height:100%;width:0;background:linear-gradient(90deg,#ffd98a,#b48cff);transition:width .3s}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
-.grid div{aspect-ratio:1;border-radius:12px;background:rgba(255,255,255,.2)}
+.grid img,.grid div.ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:rgba(255,255,255,.2)}
 .warn{margin-top:14px;font-size:14px;color:#ffe8a8}
 </style>
 </head>
@@ -40,16 +40,16 @@ input{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(255,255,2
 <div class="screen" id="camera">
   <div class="glass">
     <h1>Look straight at the camera</h1>
-    <video id="video" autoplay playsinline muted style="width:100%;border-radius:20px;margin-top:14px"></video>
+    <video id="video" autoplay playsinline muted style="width:100%;border-radius:20px;margin-top:14px;transform:scaleX(-1)"></video>
     <button onclick="capture()">Capture</button>
   </div>
 </div>
 
 <div class="screen" id="working">
   <div class="glass">
-    <h1>Finding your photos</h1>
+    <h1 id="wtitle">Finding your photos</h1>
     <div class="bar"><div id="fill"></div></div>
-    <p id="count" style="margin-top:12px">0 of 20 done</p>
+    <p id="count" style="margin-top:12px">Starting...</p>
     <p class="warn">Please do not close this page. Your screen will stay on.</p>
   </div>
 </div>
@@ -57,10 +57,11 @@ input{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(255,255,2
 <div class="screen" id="results">
   <div class="glass">
     <h1>Your photos</h1>
-    <p id="found">14 photos found</p>
+    <p id="found"></p>
     <div class="grid" id="grid"></div>
-    <button>Download All</button>
+    <button id="dlall" onclick="downloadAll()">Download All</button>
     <button class="dark" onclick="show('pass')">🔒 View all photos</button>
+    <button class="dark" onclick="show('home')">Back</button>
   </div>
 </div>
 
@@ -73,53 +74,116 @@ input{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(255,255,2
     </div>
     <button onclick="checkPassword()">Open Album</button>
     <p class="warn" id="pwmsg">Ask the family for the password</p>
+    <button class="dark" onclick="show('home')">Back</button>
   </div>
 </div>
 
 <div class="screen" id="album">
   <div class="glass">
     <h1>Full album</h1>
-    <p>Password correct. The photos will appear here in the next step.</p>
-    <div class="grid"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+    <p id="albumcount">Loading...</p>
+    <div class="grid" id="albumgrid"></div>
+    <button class="dark" onclick="show('home')">Back</button>
   </div>
 </div>
 
-<script>
-var SCRIPT_URL='https://script.google.com/macros/s/AKfycbx2rz2n649BuyNYiXJD3qSJNX8u2_M66GKwEFWCzJrgjPNDIemVlC7AvMTA5G-zIP2uIA/exec';
-let wakeLock=null, stream=null;
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
-async function startSelfie(){
-  show('camera');
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});document.getElementById('video').srcObject=stream}catch(e){alert('Please allow camera access')}
-}
-async function capture(){
-  if(stream){stream.getTracks().forEach(t=>t.stop())}
-  show('working');
-  try{wakeLock=await navigator.wakeLock.request('screen')}catch(e){}
-  // NEXT STEP: the face model loads here and matches the selfie with the index file from Google Drive.
-  let n=0;const total=20;
-  const t=setInterval(()=>{
-    n++;
-    document.getElementById('fill').style.width=(n/total*100)+'%';
-    document.getElementById('count').textContent=n+' of '+total+' done';
-    if(n>=total){clearInterval(t);if(wakeLock)wakeLock.release();showResults(14)}
-  },200);
-}
-function showResults(k){
-  document.getElementById('found').textContent=k+' photos found';
-  const g=document.getElementById('grid');g.innerHTML='';
-  for(let i=0;i<6;i++){g.appendChild(document.createElement('div'))}
-  show('results');
-}
-var EYE_OFF="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cline x1='3' y1='3' x2='21' y2='21' stroke='%2360a5ff' stroke-width='2.5'/%3E%3C/svg%3E\")";
-var EYE_ON="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E\")";
+<script type="module">
+import Human from 'https://cdn.jsdelivr.net/npm/@vladmandic/human/dist/human.esm.js';
+
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbx2rz2n649BuyNYiXJD3qSJNX8u2_M66GKwEFWCzJrgjPNDIemVlC7AvMTA5G-zIP2uIA/exec';
+const MATCH_DISTANCE=0.62; // lower = stricter. Try 0.55 for stricter, 0.7 for looser.
+let wakeLock=null, stream=null, human=null, matched=[], enteredPassword='';
+
+window.show=function(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')};
+
+const EYE_OFF="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cline x1='3' y1='3' x2='21' y2='21' stroke='%2360a5ff' stroke-width='2.5'/%3E%3C/svg%3E\")";
+const EYE_ON="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E\")";
 document.getElementById('eye').style.backgroundImage=EYE_OFF;
-function togglePw(){
+window.togglePw=function(){
   const i=document.getElementById('pw');
   const b=document.getElementById('eye');
   if(i.type==='password'){i.type='text';b.style.backgroundImage=EYE_ON}else{i.type='password';b.style.backgroundImage=EYE_OFF}
+};
+
+window.startSelfie=async function(){
+  show('camera');
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});document.getElementById('video').srcObject=stream}catch(e){alert('Please allow camera access');show('home')}
+};
+
+function setProgress(done,total,text){
+  document.getElementById('fill').style.width=(total?done/total*100:0)+'%';
+  document.getElementById('count').textContent=text;
 }
-async function checkPassword(){
+
+function dist(a,b){let s=0;for(let i=0;i<a.length;i++){const d=a[i]-b[i];s+=d*d}return Math.sqrt(s)}
+
+window.capture=async function(){
+  const video=document.getElementById('video');
+  const canvas=document.createElement('canvas');
+  canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+  canvas.getContext('2d').drawImage(video,0,0);
+  if(stream){stream.getTracks().forEach(t=>t.stop())}
+  show('working');
+  try{wakeLock=await navigator.wakeLock.request('screen')}catch(e){}
+  try{
+    setProgress(0,4,'Loading face model (first time takes a little while)...');
+    if(!human){
+      human=new Human({backend:'webgl',modelBasePath:'https://vladmandic.github.io/human-models/models/',face:{enabled:true,detector:{rotation:false,maxDetected:1},mesh:{enabled:false},iris:{enabled:false},description:{enabled:true},emotion:{enabled:false}},body:{enabled:false},hand:{enabled:false},object:{enabled:false},gesture:{enabled:false}});
+      await human.load();
+    }
+    setProgress(1,4,'Reading your selfie...');
+    const res=await human.detect(canvas);
+    if(!res.face.length||!res.face[0].embedding){fail('No face found in the selfie. Please try again in good light.');return}
+    const mine=res.face[0].embedding;
+    setProgress(2,4,'Loading the photo index...');
+    const index=await (await fetch(SCRIPT_URL+'?action=getIndex')).json();
+    if(!index.ready||!index.faces.length){fail('The photos are still being prepared. Please try again a bit later.');return}
+    setProgress(3,4,'Matching faces...');
+    const best={};
+    for(const f of index.faces){
+      const d=dist(mine,f.vec);
+      if(d<MATCH_DISTANCE){ if(!(f.photo in best)||d<best[f.photo].d){best[f.photo]={id:f.photo,name:f.name,d:d}} }
+    }
+    matched=Object.values(best).sort((a,b)=>a.d-b.d);
+    setProgress(4,4,'Done');
+    if(wakeLock){wakeLock.release();wakeLock=null}
+    await showResults();
+  }catch(e){fail('Something went wrong. Please try again.')}
+};
+
+function fail(msg){
+  if(wakeLock){wakeLock.release();wakeLock=null}
+  alert(msg);show('home');
+}
+
+async function loadThumb(id,imgEl){
+  try{
+    const r=await fetch(SCRIPT_URL+'?action=photo&id='+id);
+    const d=await r.json();
+    imgEl.src='data:'+d.mime+';base64,'+d.data;
+    imgEl.dataset.mime=d.mime;
+  }catch(e){}
+}
+
+async function showResults(){
+  document.getElementById('found').textContent=matched.length+' photos found';
+  document.getElementById('dlall').style.display=matched.length?'block':'none';
+  const g=document.getElementById('grid');g.innerHTML='';
+  show('results');
+  for(const m of matched){
+    const img=document.createElement('img');img.alt=m.name;img.dataset.name=m.name;g.appendChild(img);
+    loadThumb(m.id,img);
+  }
+}
+
+window.downloadAll=function(){
+  document.querySelectorAll('#grid img').forEach((img,i)=>{
+    if(!img.src)return;
+    setTimeout(()=>{const a=document.createElement('a');a.href=img.src;a.download=img.dataset.name||('photo'+i+'.jpg');document.body.appendChild(a);a.click();a.remove()},i*400);
+  });
+};
+
+window.checkPassword=async function(){
   const v=document.getElementById('pw').value.trim();
   const msg=document.getElementById('pwmsg');
   if(!v){msg.textContent='Please type the password';return}
@@ -127,8 +191,24 @@ async function checkPassword(){
   try{
     const r=await fetch(SCRIPT_URL+'?action=checkPassword&password='+encodeURIComponent(v));
     const d=await r.json();
-    if(d.ok){show('album')}else{msg.textContent='Wrong password, try again'}
+    if(d.ok){enteredPassword=v;msg.textContent='Ask the family for the password';openAlbum()}else{msg.textContent='Wrong password, try again'}
   }catch(e){msg.textContent='Could not check, please try again'}
+};
+
+async function openAlbum(){
+  show('album');
+  const g=document.getElementById('albumgrid');g.innerHTML='';
+  document.getElementById('albumcount').textContent='Loading...';
+  try{
+    const r=await fetch(SCRIPT_URL+'?action=listPhotos&password='+encodeURIComponent(enteredPassword));
+    const d=await r.json();
+    if(!d.ok){document.getElementById('albumcount').textContent='Could not load the album';return}
+    document.getElementById('albumcount').textContent=d.photos.length+' photos';
+    for(const p of d.photos){
+      const img=document.createElement('img');img.alt=p.name;img.dataset.name=p.name;g.appendChild(img);
+      loadThumb(p.id,img);
+    }
+  }catch(e){document.getElementById('albumcount').textContent='Could not load the album'}
 }
 </script>
 </body>
