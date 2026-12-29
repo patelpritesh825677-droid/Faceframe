@@ -1,0 +1,19 @@
+name: FaceFrame scan
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/20 * * * *'
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: node scanner/scan.js
+        env:
+          SCRIPT_URL: ${{ secrets.SCRIPT_URL }}
+          SCANNER_KEY: ${{ secrets.SCANNER_KEY }}
