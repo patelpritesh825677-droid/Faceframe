@@ -1,5 +1,6 @@
-import Human from '@vladmandic/human';
+import * as humanLib from '@vladmandic/human';
 import * as tf from '@tensorflow/tfjs-node';
+const Human = humanLib.Human || humanLib.default?.Human || humanLib.default;
 import sharp from 'sharp';
 
 const URL = process.env.SCRIPT_URL;
