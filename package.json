@@ -1,0 +1,10 @@
+{
+  "name": "faceframe-scanner",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "@vladmandic/human": "^3.3.5",
+    "@tensorflow/tfjs-node": "^4.22.0",
+    "sharp": "^0.33.5"
+  }
+}
