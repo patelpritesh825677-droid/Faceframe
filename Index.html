@@ -91,7 +91,7 @@ input{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(255,255,2
 import Human from 'https://cdn.jsdelivr.net/npm/@vladmandic/human/dist/human.esm.js';
 
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbx2rz2n649BuyNYiXJD3qSJNX8u2_M66GKwEFWCzJrgjPNDIemVlC7AvMTA5G-zIP2uIA/exec';
-const MATCH_DISTANCE=0.62; // lower = stricter. Try 0.55 for stricter, 0.7 for looser.
+const MATCH_DISTANCE=0.75; // lower = stricter. Try 0.55 for stricter, 0.7 for looser.
 let wakeLock=null, stream=null, human=null, matched=[], enteredPassword='';
 
 window.show=function(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')};
